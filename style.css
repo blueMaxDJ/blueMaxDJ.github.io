@@ -33,8 +33,21 @@ p,ul{color:#565855}
 .primary{background:#191a19;color:white;padding:14px 21px;gap:10px;font-size:15px;font-weight:700;border-radius:8px;margin-right:5px}
 .primary:hover{color:white;background:#c53d10}
 .social{stroke:none;fill:currentColor;width:23px;height:23px}
-figure{position:relative;aspect-ratio:1.39}
-canvas{width:100%;height:100%;position:absolute}
+figure{width:100%;position:relative;aspect-ratio:1.39}
+canvas{width:100%;height:calc(100% - 42px);position:absolute}
+.formula,.spread{position:absolute;font:13px Plex,monospace}
+.formula{left:4%;top:3%}
+.spread{bottom:-6px;right:46px;display:flex;gap:12px;align-items:center;height:32px}
+.spread input{margin:0;width:clamp(70px,8vw,120px);height:32px;cursor:pointer;accent-color:var(--orange)}
+@media(max-width:1050px){
+.formula,.spread{font-size:11px}
+.spread{gap:6px;right:40px}
+figure figcaption{letter-spacing:0}
+}
+@media(max-width:1000px){
+figure{min-height:290px}
+figure figcaption{max-width:100px;bottom:-5px}
+}
 figcaption{position:absolute;bottom:0;left:1%;font-size:10px;letter-spacing:1px;color:#646660}
 #motion{position:absolute;right:0;bottom:-6px;border:1px solid #cbccc6;border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
 section,footer{border-top:1px solid #c8c9c3}

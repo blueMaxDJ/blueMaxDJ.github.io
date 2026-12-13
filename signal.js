@@ -19,6 +19,8 @@ const motion = document.querySelector('#motion');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let running = !reduced.matches;
 let visible = false;
+const spread = document.querySelector('.spread input');
+const value = document.querySelector('#value');
 let phase = 0, last = 0, frame;
 
 function draw() {
@@ -32,33 +34,55 @@ function draw() {
     ctx.fillRect(x-5,y,11,1);
     ctx.fillRect(x,y-5,1,11);
   }
-  // Draw successive slices of a traveling wave packet from back to front.
-  for (let i=0; i<=68; i++) {
-    const z = i/68;
-    ctx.beginPath();
-    for (let j=0; j<=240; j++) {
-      const u = j/240;
-      const x = 10 + 466*u + 114*z;
-      const t = u - .5;
-      const amplitude = 147 * Math.exp(-12*t*t - 3*(z-.44)**2);
-      const y = 181 + 118*z - 49*u - amplitude*Math.cos(13*t+4*z-1.8+phase);
-      ctx.lineTo(x,y);
+  const sigma = spread.valueAsNumber;
+  value.textContent = sigma.toFixed(2);
+  // Project a square grid onto an oblique plane. Each strip hides the one behind it.
+  const n = 64;
+  let previous;
+  for (let row = 0; row <= n; row++) {
+    const y = 8 * (row/n - .5);
+    const points = [];
+    for (let col = 0; col <= n; col++) {
+      const x = 8 * (col/n - .5);
+      const z = Math.exp(-(x*x + y*y)/(2*sigma*sigma));
+      points.push([300 + 50*x - 21*y, 272 + 7*x + 17*y - 228*z]);
     }
-    ctx.strokeStyle = i>=29 && i<=39 ? '#ff531b' : '#20211f';
-    ctx.lineWidth = i>=29 && i<=39 ? 1.75 : 1.05;
+    if (previous) {
+      ctx.beginPath();
+      for (const point of previous) ctx.lineTo(...point);
+      for (let i = n; i >= 0; i--) ctx.lineTo(...points[i]);
+      ctx.closePath();
+      ctx.fillStyle = '#fafaf7';
+      ctx.fill();
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) {
+        ctx.moveTo(...previous[i]);
+        ctx.lineTo(...points[i]);
+      }
+      ctx.strokeStyle = '#555650';
+      ctx.lineWidth = .75;
+      ctx.stroke();
+    }
+    const highlight = Math.abs(y) < .51;
+    ctx.beginPath();
+    for (const point of points) ctx.lineTo(...point);
+    ctx.strokeStyle = highlight ? '#ff531b' : '#191a19';
+    ctx.lineWidth = highlight ? 2.6 : 1.25;
     ctx.stroke();
+    previous = points;
   }
 }
 new ResizeObserver(() => {
   const scale = Math.min(devicePixelRatio, 2);
   canvas.width = canvas.clientWidth * scale;
   canvas.height = canvas.clientHeight * scale;
-  ctx.setTransform(canvas.width/600,0,0,canvas.height/420,0,0);
+  ctx.setTransform(canvas.width/600,0,0,canvas.height/390,0,0);
   draw();
 }).observe(canvas);
 function tick(now) {
   if (now-last >= 40) {
-    phase += Math.min(now-last,60)*.00065;
+    phase += Math.min(now-last,60)*.00055;
+    spread.value = 1 + .45 * Math.sin(phase);
     last = now;
     draw();
   }
@@ -70,6 +94,12 @@ function update() {
   motion.querySelector('path').setAttribute('d',running ? 'M7 4v12M13 4v12' : 'M5 3v14l11-7Z');
   if (running && visible) frame = requestAnimationFrame(tick);
 }
+spread.oninput = () => {
+  running = false;
+  phase = Math.asin(Math.max(-1, Math.min(1, (spread.valueAsNumber - 1)/.45)));
+  update();
+  draw();
+};
 motion.onclick = () => { running = !running; update(); };
 reduced.onchange = () => { running = !reduced.matches; update(); };
 new IntersectionObserver(([entry]) => {
